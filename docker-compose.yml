@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: recipeshare_db
+    environment:
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: recipeshare_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - recipeshare_net
+
+  flask:
+    build: .
+    container_name: recipeshare_api
+    environment:
+      FLASK_APP: app.py
+      FLASK_ENV: development
+      DB_HOST: mysql
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    networks:
+      - recipeshare_net
+    command: python app.py
+
+volumes:
+  mysql_data:
+
+networks:
+  recipeshare_net:
+    driver: bridge
